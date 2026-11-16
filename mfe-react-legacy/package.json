@@ -23,7 +23,7 @@
     "@types/react": "^17.0.83",
     "@types/react-dom": "^17.0.26",
     "twd-cli": "1.11.0",
-    "twd-js": "1.12.1",
+    "twd-js": "1.12.2",
     "typescript": "^5.7.2"
   }
 }
