@@ -66,7 +66,7 @@ jobs:
 
       - name: Record the tests this branch added
         id: rec
-        uses: BRIKEV/twd-cli/.github/actions/record@2bc1f7f6c0f68e40ba961e865ab025c092976530 # v1.11.0
+        uses: BRIKEV/twd-cli/.github/actions/record@7c8787dbdb389a1e0057717db5ca2fd17851736c # v1.15.0
         with:
           working-directory: ${{ matrix.app }}
           changed-since: ${{ github.event.pull_request.base.sha }}
