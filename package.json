@@ -28,6 +28,6 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
-    "twd-js": "1.18.0"
+    "twd-js": "1.19.0"
   }
 }
