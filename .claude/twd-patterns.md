@@ -21,7 +21,7 @@ TWD runs in each remote's **standalone** entry only — never in the host or an 
 
 ### Runner Commands
 
-twd-cli drives its own headless browser — only the remote's dev server has to be up.
+twd-cli drives its own headless browser. `webServer.command` in each remote's `twd.config.json` is `npm run dev`, so the CLI starts that remote when its URL is not already answering.
 Run from the remote's directory (or via `-w <remote>` from the root).
 
 ```bash

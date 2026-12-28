@@ -28,7 +28,7 @@ npm run dev
 - **http://localhost:3000** — the composed page, all three remotes together
 - **http://localhost:3001** … **3003** — each remote alone, with its TWD sidebar
 
-Then, with the dev servers running:
+Then run the suites. `twd-cli` starts each remote's `npm run dev` from `webServer` when that remote's URL is not already answering:
 
 ```bash
 npm test          # twd-cli against all three remotes
@@ -128,7 +128,7 @@ if (import.meta.env.DEV) {
 Plus a `twd.config.json` pointing `twd-cli` at that remote's port:
 
 ```json
-{ "url": "http://localhost:3003", "headless": true, "coverage": false }
+{ "url": "http://localhost:3003", "webServer": { "command": "npm run dev" }, "coverage": false }
 ```
 
 Two notes. `import.meta.webpackContext` is the Rspack form — Vite's

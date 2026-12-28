@@ -40,11 +40,6 @@ jobs:
       - name: Install mock service worker
         run: npm run setup:twd -w ${{ matrix.app }}
 
-      - name: Start dev server
-        run: |
-          nohup npm run dev -w ${{ matrix.app }} > dev.log 2>&1 &
-          npx wait-on http://localhost:${{ matrix.port }}
-
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
         with:

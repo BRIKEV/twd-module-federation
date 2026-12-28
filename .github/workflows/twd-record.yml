@@ -59,14 +59,9 @@ jobs:
       - name: Install mock service worker
         run: npm run setup:twd -w ${{ matrix.app }}
 
-      - name: Start dev server
-        run: |
-          nohup npm run dev -w ${{ matrix.app }} > dev.log 2>&1 &
-          npx wait-on http://localhost:${{ matrix.port }}
-
       - name: Record the tests this branch added
         id: rec
-        uses: BRIKEV/twd-cli/.github/actions/record@7c8787dbdb389a1e0057717db5ca2fd17851736c # v1.15.0
+        uses: BRIKEV/twd-cli/.github/actions/record@a4adb2eda3c7c6a0fac10845e52c4dc391f35d29 # v1.17.0
         with:
           working-directory: ${{ matrix.app }}
           changed-since: ${{ github.event.pull_request.base.sha }}
