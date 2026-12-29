@@ -1,0 +1,36 @@
+{
+  "url": "http://localhost:3000",
+  "webServer": {
+    "command": "npm run dev:ci",
+    "timeout": 120000
+  },
+  "coverage": true,
+  "contracts": [
+    {
+      "source": "../mfe-react-modern/contracts/modern-3.0.json",
+      "baseUrl": "/api/modern",
+      "mode": "error",
+      "strict": true
+    },
+    {
+      "source": "../mfe-react-legacy/contracts/legacy-3.0.json",
+      "baseUrl": "/api/legacy",
+      "mode": "error",
+      "strict": true
+    },
+    {
+      "source": "../mfe-vue/contracts/vue-3.0.json",
+      "baseUrl": "/api/vue",
+      "mode": "error",
+      "strict": true
+    }
+  ],
+  "record": {
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "pace": 700,
+    "postRoll": 1500
+  }
+}

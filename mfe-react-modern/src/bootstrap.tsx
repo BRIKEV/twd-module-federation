@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import Widget from './Widget';
 import './standalone.css';
+import { startTWD } from '../../tooling/start-twd';
 
 /**
  * Standalone harness. Every remote must run on its own so a team can develop
@@ -10,47 +11,39 @@ import './standalone.css';
  */
 const rootEl = document.getElementById('root');
 if (rootEl) {
-  ReactDOM.createRoot(rootEl).render(
-    <React.StrictMode>
-      <main className="standalone">
-        <p className="standalone__note">
-          Running standalone on :3001 — the host is not involved.
-        </p>
-        <Widget />
-      </main>
-    </React.StrictMode>,
-  );
+  const root = ReactDOM.createRoot(rootEl);
+  let visits = 0;
+
+  // A new key per navigation mounts the widget again. `twd.visit()` navigates,
+  // so every test starts from a fresh component instead of the last test's.
+  const render = () =>
+    root.render(
+      <React.StrictMode key={visits++}>
+        <main className="standalone">
+          <p className="standalone__note">
+            Running standalone on :3001. The host is not involved.
+          </p>
+          <Widget />
+        </main>
+      </React.StrictMode>,
+    );
+
+  render();
+  window.addEventListener('popstate', render);
 }
 
 /**
  * TWD lives in the standalone harness, never in the exposed module.
  *
- * Under federation all three remotes execute on the *host's* origin, and
- * `initTWD()` appends an unguarded `#twd-sidebar-root` on every call. Wiring
- * this into Widget.tsx would give the host page three sidebars with duplicate
- * DOM ids, three Preact roots, and three teams' mock rules in one service
- * worker. Per-team testing belongs here on :3001, where this microfrontend owns
- * the whole origin — including its own `/mock-sw.js` and its own `/api/modern/*`
- * mocks.
+ * Under federation all three remotes run on the *host's* origin, and every
+ * `initTWD()` call appends its own `#twd-sidebar-root`. Wiring this into
+ * Widget.tsx would give the host page one sidebar per remote on top of the
+ * host's own. Here on :3001 this microfrontend owns the whole origin, including
+ * its own `/mock-sw.js`. The composed page has its own suite in host/.
  */
 if (import.meta.env.DEV) {
-  void (async () => {
-    // Rspack's equivalent of Vite's `import.meta.glob`.
-    const ctx = import.meta.webpackContext('./', {
-      recursive: true,
-      regExp: /\.twd\.test\.tsx?$/,
-    });
-    const tests = Object.fromEntries(
-      ctx.keys().map((key) => [key, () => Promise.resolve(ctx(key))]),
-    );
-
-    const { initTWD } = await import('twd-js/bundled');
-    initTWD(tests, {
-      open: false,
-      position: 'left',
-      search: true,
-      serviceWorker: true,
-      serviceWorkerUrl: '/mock-sw.js',
-    });
-  })();
+  void startTWD(
+    // What `import.meta.glob` is in Vite.
+    import.meta.webpackContext('./', { recursive: true, regExp: /\.twd\.test\.ts$/ }),
+  );
 }

@@ -1,72 +1,76 @@
 import { twd, userEvent, screenDom } from 'twd-js';
 import { describe, it, beforeEach } from 'twd-js/runner';
 import { reset } from '@poc/bus';
+import greeting from './mocks/greeting.json';
 
 /**
  * This suite belongs to the legacy team and runs on :3002 only.
  *
- * Note there is nothing React-17-specific in here — no shallow rendering, no
- * enzyme, no test renderer. TWD queries the real accessibility tree, so the
- * same test API works against a class component on React 17 and a hooks
- * component on React 19. That is what lets these tests survive the migration.
+ * There is nothing React-17-specific in here. TWD queries the real
+ * accessibility tree, so the same test API works against a class component on
+ * React 17 and a hooks component on React 19.
  */
 
 /**
- * Waits for the counter to *reach* a value.
- *
- * `findBy*` retries, so putting the expected value in the query rather than in
- * a following assertion is what makes this immune to re-render timing. The
- * counter is an `<output>` (implicit role=status), so the selector is a
- * semantic element rather than a test id, and a stray digit elsewhere on the
- * card can never match it.
+ * Waits for the counter to *reach* a value. The counter is an `<output>`, so
+ * the selector is a semantic element and no other digit on the card matches.
  */
 const counterReaches = (value: string) =>
   screenDom.findByText(value, { selector: 'output' });
 
 describe('Legacy React microfrontend', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     twd.clearRequestMockRules();
-    // The test can drive the shared store directly, which is the cheapest way
-    // to make the counter assertions deterministic.
+    // The store is a module, so it outlives the component. Reset it by hand.
     reset('test setup');
+    await twd.mockRequest('legacyGreeting', {
+      method: 'GET',
+      url: '/api/legacy/greeting',
+      response: greeting,
+      status: 200,
+    });
   });
 
   it('renders on React 17', async () => {
+    await twd.visit('/');
+
     twd.should(await screenDom.findByText(/^react\s17\./), 'be.visible');
     // The counter is exposed to assistive tech as a live region.
     twd.should(await screenDom.findByRole('status'), 'be.visible');
   });
 
   it('increments the shared counter', async () => {
+    await twd.visit('/');
     await counterReaches('0');
 
     await userEvent.click(await screenDom.findByRole('button', { name: '+1' }));
 
     await counterReaches('1');
+    twd.should(await screenDom.findByText('Legacy React', { selector: 'dd' }), 'be.visible');
   });
 
-  it('renders the greeting from its own mocked endpoint', async () => {
+  it('renders the greeting from its own API', async () => {
+    await twd.visit('/');
+
+    await twd.waitForRequest('legacyGreeting');
+    twd.should(await screenDom.findByText('hello from the legacy mock'), 'be.visible');
+  });
+
+  it('falls back when its API fails', async () => {
+    await twd.visit('/');
+    await screenDom.findByText('hello from the legacy mock');
+
+    // The same alias replaces the rule, so the next call gets the error.
     await twd.mockRequest('legacyGreeting', {
       method: 'GET',
       url: '/api/legacy/greeting',
-      response: { message: 'hello from the legacy mock' },
+      response: { error: 'Internal server error' },
+      status: 500,
     });
-
     await userEvent.click(
       await screenDom.findByRole('button', { name: 'Reload greeting' }),
     );
 
-    await twd.waitForRequest('legacyGreeting');
-    // Unique on the page, so plain text is enough — no scoping needed.
-    await screenDom.findByText('hello from the legacy mock');
-  });
-
-  it('falls back when its API is unavailable', async () => {
-    // No mock rule registered, so the request 404s against the dev server.
-    await userEvent.click(
-      await screenDom.findByRole('button', { name: 'Reload greeting' }),
-    );
-
-    await screenDom.findByText('api offline');
+    twd.should(await screenDom.findByText('api offline'), 'be.visible');
   });
 });

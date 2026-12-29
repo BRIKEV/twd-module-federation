@@ -1,5 +1,6 @@
 import { mount } from './mount';
 import './standalone.css';
+import { startTWD } from '../../tooling/start-twd';
 
 /**
  * Standalone harness — open http://localhost:3003 directly.
@@ -12,13 +13,20 @@ if (rootEl) {
 
   const note = document.createElement('p');
   note.className = 'standalone__note';
-  note.textContent = 'Running standalone on :3003 — the host is not involved.';
+  note.textContent = 'Running standalone on :3003. The host is not involved.';
   rootEl.appendChild(note);
 
   const slot = document.createElement('div');
   rootEl.appendChild(slot);
 
-  mount(slot, {});
+  let unmount = mount(slot);
+
+  // Tear down and mount again on every navigation, so each `twd.visit()` starts
+  // from a fresh app. It also runs the teardown half of the mount contract.
+  window.addEventListener('popstate', () => {
+    unmount();
+    unmount = mount(slot);
+  });
 }
 
 /**
@@ -29,22 +37,8 @@ if (rootEl) {
  * Preact, so this Vue app pulls in no React at all.
  */
 if (import.meta.env.DEV) {
-  void (async () => {
-    const ctx = import.meta.webpackContext('./', {
-      recursive: true,
-      regExp: /\.twd\.test\.tsx?$/,
-    });
-    const tests = Object.fromEntries(
-      ctx.keys().map((key) => [key, () => Promise.resolve(ctx(key))]),
-    );
-
-    const { initTWD } = await import('twd-js/bundled');
-    initTWD(tests, {
-      open: false,
-      position: 'left',
-      search: true,
-      serviceWorker: true,
-      serviceWorkerUrl: '/mock-sw.js',
-    });
-  })();
+  void startTWD(
+    // What `import.meta.glob` is in Vite.
+    import.meta.webpackContext('./', { recursive: true, regExp: /\.twd\.test\.ts$/ }),
+  );
 }

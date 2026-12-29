@@ -2,6 +2,7 @@ import ReactDOM from 'react-dom';
 import LegacyWidget from './LegacyWidget';
 import './widget.css';
 import './standalone.css';
+import { startTWD } from '../../tooling/start-twd';
 
 /**
  * Standalone harness — open http://localhost:3002 directly.
@@ -9,15 +10,23 @@ import './standalone.css';
  */
 const rootEl = document.getElementById('root');
 if (rootEl) {
-  ReactDOM.render(
-    <main className="standalone">
-      <p className="standalone__note">
-        Running standalone on :3002 — the host is not involved.
-      </p>
-      <LegacyWidget />
-    </main>,
-    rootEl,
-  );
+  let visits = 0;
+
+  // A new key per navigation mounts the widget again, so every `twd.visit()`
+  // starts from a fresh component. See mfe-react-modern/src/bootstrap.tsx.
+  const render = () =>
+    ReactDOM.render(
+      <main className="standalone" key={visits++}>
+        <p className="standalone__note">
+          Running standalone on :3002. The host is not involved.
+        </p>
+        <LegacyWidget />
+      </main>,
+      rootEl,
+    );
+
+  render();
+  window.addEventListener('popstate', render);
 }
 
 /**
@@ -29,22 +38,8 @@ if (rootEl) {
  * remote next door.
  */
 if (import.meta.env.DEV) {
-  void (async () => {
-    const ctx = import.meta.webpackContext('./', {
-      recursive: true,
-      regExp: /\.twd\.test\.tsx?$/,
-    });
-    const tests = Object.fromEntries(
-      ctx.keys().map((key) => [key, () => Promise.resolve(ctx(key))]),
-    );
-
-    const { initTWD } = await import('twd-js/bundled');
-    initTWD(tests, {
-      open: false,
-      position: 'left',
-      search: true,
-      serviceWorker: true,
-      serviceWorkerUrl: '/mock-sw.js',
-    });
-  })();
+  void startTWD(
+    // What `import.meta.glob` is in Vite.
+    import.meta.webpackContext('./', { recursive: true, regExp: /\.twd\.test\.ts$/ }),
+  );
 }
