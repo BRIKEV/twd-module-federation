@@ -6,10 +6,13 @@
   "scripts": {
     "setup:twd": "twd-js init public",
     "dev": "rsbuild dev",
+    "dev:ci": "COVERAGE=true rsbuild dev",
     "build": "rsbuild build",
     "preview": "rsbuild preview",
-    "test": "twd-cli run",
-    "test:ci": "npx twd-cli run"
+    "type-check": "tsc",
+    "test:ci": "twd-cli run",
+    "collect:coverage:text": "nyc report --extension=.ts --extension=.vue --reporter=text",
+    "collect:coverage:html": "nyc report --extension=.ts --extension=.vue --reporter=html --report-dir=coverage"
   },
   "dependencies": {
     "@poc/bus": "1.0.0",

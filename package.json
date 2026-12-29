@@ -16,18 +16,31 @@
     "dev:modern": "npm run dev -w mfe-react-modern",
     "dev:legacy": "npm run dev -w mfe-react-legacy",
     "dev:vue": "npm run dev -w mfe-vue",
+    "dev:ci": "concurrently -k -n host,modern,legacy,vue \"node tooling/wait-for-remotes.mjs && npm run dev:ci:host\" \"npm:dev:ci:modern\" \"npm:dev:ci:legacy\" \"npm:dev:ci:vue\"",
+    "dev:ci:host": "COVERAGE=true npm run dev -w host",
+    "dev:ci:modern": "npm run dev:ci -w mfe-react-modern",
+    "dev:ci:legacy": "npm run dev:ci -w mfe-react-legacy",
+    "dev:ci:vue": "npm run dev:ci -w mfe-vue",
     "build": "npm run build -w mfe-react-modern && npm run build -w mfe-react-legacy && npm run build -w mfe-vue && npm run build -w host",
     "preview": "concurrently -n host,modern,legacy,vue -c cyan,green,yellow,magenta \"npm:preview:*\"",
     "preview:host": "npm run preview -w host",
     "preview:modern": "npm run preview -w mfe-react-modern",
     "preview:legacy": "npm run preview -w mfe-react-legacy",
     "preview:vue": "npm run preview -w mfe-vue",
-    "test": "npm run test -w mfe-react-modern && npm run test -w mfe-react-legacy && npm run test -w mfe-vue",
-    "test:ci": "npm run test:ci -w mfe-react-modern -w mfe-react-legacy -w mfe-vue",
-    "setup": "npm run setup:twd -w mfe-react-modern -w mfe-react-legacy -w mfe-vue"
+    "type-check": "npm run type-check --workspaces --if-present",
+    "lint:twd": "twd-lint",
+    "test:ci": "npm run test:ci -w mfe-react-modern -w mfe-react-legacy -w mfe-vue -w host",
+    "collect:coverage:text": "npm run collect:coverage:text --workspaces --if-present",
+    "collect:coverage:html": "npm run collect:coverage:html --workspaces --if-present",
+    "setup": "npm run setup:twd --workspaces --if-present"
   },
   "devDependencies": {
+    "@types/node": "^24.10.0",
     "concurrently": "^9.1.2",
-    "twd-js": "1.19.0"
+    "istanbul-lib-instrument": "^6.0.3",
+    "nyc": "^18.0.0",
+    "twd-cli": "1.17.0",
+    "twd-js": "1.19.0",
+    "twd-lint": "1.0.1"
   }
 }

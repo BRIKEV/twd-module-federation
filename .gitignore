@@ -18,3 +18,7 @@ dist/
 
 # twd-cli run reports (one per remote)
 .twd/
+
+# Coverage of the TWD tests (one per app)
+.nyc_output/
+coverage/

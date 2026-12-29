@@ -4,9 +4,15 @@
   "version": "1.0.0",
   "description": "Shell on :3000 — React 19. Composes all three microfrontends onto one page.",
   "scripts": {
+    "setup:twd": "twd-js init public",
     "dev": "rsbuild dev",
+    "dev:ci": "npm run dev:ci --prefix .. --workspaces=false",
     "build": "rsbuild build",
-    "preview": "rsbuild preview"
+    "preview": "rsbuild preview",
+    "type-check": "tsc",
+    "test:ci": "twd-cli run",
+    "collect:coverage:text": "nyc report --reporter=text",
+    "collect:coverage:html": "nyc report --reporter=html --report-dir=coverage"
   },
   "dependencies": {
     "@poc/bus": "1.0.0",
@@ -19,6 +25,8 @@
     "@rsbuild/plugin-react": "^2.1.0",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
+    "twd-cli": "1.17.0",
+    "twd-js": "1.19.0",
     "typescript": "^5.7.2"
   }
 }
