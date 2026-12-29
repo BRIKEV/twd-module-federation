@@ -2,7 +2,7 @@
 
 One page made of three microfrontends (React 19, React 17 and Vue 3), joined with [Module Federation](https://module-federation.io/) and tested with [TWD (Test While Developing)](https://twd.dev/). Use it to see how each team tests its own remote alone, and how the host tests the page they make together.
 
-![TWD sidebar on a Module Federation host page: a test clicks +1 in the Vue card, the counters of React 19 and React 17 change too, and then the four host tests pass](docs/twd-sidebar.gif)
+![TWD sidebar on a Module Federation shop: one test adds products in React 19, sees them in the Vue cart and places the order in the React 17 form, and then the five host tests pass](docs/twd-sidebar.gif)
 
 Those are real tests, clicking through the real page in the browser. No backend is running: TWD mocks every request.
 
@@ -27,12 +27,12 @@ npm run dev
 
 | App | URL | Stack | What it exposes | Tests |
 |---|---|---|---|---|
-| `host/` | <http://localhost:3000> | React 19 | Nothing: it is the page | 4 |
-| `mfe-react-modern/` | <http://localhost:3001> | React 19 | A React component | 4 |
-| `mfe-react-legacy/` | <http://localhost:3002> | React 17, pre-18 API | `mount(el, props)` | 4 |
-| `mfe-vue/` | <http://localhost:3003> | Vue 3 | `mount(el, props)` | 4 |
+| `host/` | <http://localhost:3000> | React 19 | Nothing: it is the page | 5 |
+| `mfe-react-modern/` | <http://localhost:3001> | React 19 | React components | 6 |
+| `mfe-react-legacy/` | <http://localhost:3002> | React 17, pre-18 API | `mount(el, props)` | 6 |
+| `mfe-vue/` | <http://localhost:3003> | Vue 3 | `mount(el, props)` | 6 |
 
-Every URL has its own TWD sidebar with its own tests. The cards say `api offline` because there is no API. The tests don't need one.
+Every URL has its own TWD sidebar with its own tests. The host has two pages, the shared counter and a shop at `/shop`, and each remote has its part of both. By hand they show their error messages, because there is no API. The tests don't need one.
 
 ## 1. Watch tests in the browser
 
@@ -98,7 +98,7 @@ More: [writing tests](https://twd.dev/writing-tests) and [API mocking](https://t
 | Good for | Everything one team can check | Only what needs several teams |
 | Owned by | That team | The team of the host |
 
-The four tests in [`host/src/App.twd.test.ts`](host/src/App.twd.test.ts) check what no remote can check alone: that the three load on one page, that they share one store, that a click in Vue updates both Reacts, and that one failing API does not affect the other cards.
+The tests in [`host/src/App.twd.test.ts`](host/src/App.twd.test.ts) check what no remote can check alone: that the three load on one page, that they share one store, that a click in Vue updates both Reacts, and that one failing API does not affect the other cards.
 
 ### Only one TWD on the page
 
@@ -136,12 +136,42 @@ Try it. Delete the `'@poc/bus'` line in [`mfe-vue/module-federation.config.ts`](
 × Host page > updates every framework from one click in Vue
 ```
 
+### When teams talk to each other
+
+![A shop made with Module Federation, recorded by TWD: products from React 19 go to a Vue cart, a React 17 form sends the order and the Vue orders tab shows it](docs/shop.gif)
+
+The shop at `/shop` is split in three: products (React 19), order summary (Vue 3) and checkout (React 17). They never import each other. All they share is the cart in [`packages/bus/src/cart.js`](packages/bus/src/cart.js):
+
+| Team | Reads | Calls |
+|---|---|---|
+| Products | How many units are in the cart | `addToCart(product)` |
+| Order summary | The lines, and the id of the last order | `setQuantity(id, quantity)` |
+| Checkout | The lines and the total | `orderPlaced(orderId)` |
+
+This makes a team easy to test alone: the test plays the part of the others. This is a shorter version of one in [`OrderSummary.twd.test.ts`](mfe-vue/src/OrderSummary.twd.test.ts):
+
+```ts
+it('opens the orders tab when another team places an order', async () => {
+  await mockOrders([{ id: 'A-1042', createdAt: '2026-12-29T09:00:00Z', status: 'preparing', total: 3450 }]);
+  await twd.visit('/shop');
+
+  // What the products and checkout teams would do
+  addToCart({ id: 'p2', name: 'Desk lamp', price: 3450, stock: 5 });
+  orderPlaced('A-1042');
+
+  const panel = within(await screenDom.findByRole('tabpanel', { name: 'Orders' }));
+  twd.should(await panel.findByText('A-1042'), 'be.visible');
+});
+```
+
+Each remote tests its own details like this, errors and validation included. Then one test in [`host/src/Shop.twd.test.ts`](host/src/Shop.twd.test.ts) buys two products across the three, to check that the pieces fit.
+
 ### React and Vue together
 
 - Three cards have a `+1` button. Find the card by its accessible name first, then look inside with `within`, as above.
 - The frameworks do not update the page at the same moment. After a click, use `findBy*` in each card: it waits, and `getBy*` does not.
 - There is no router here. Each `bootstrap` listens to `popstate`, which `twd.visit()` dispatches, and mounts its UI again. Every test starts with fresh components.
-- The shared store is a module, so a visit does not reset it. Each suite does it in `beforeEach`, with `reset('test setup')`.
+- The shared store is a module, so a visit does not reset it. Each suite does it in `beforeEach`, with `reset('test setup')` or `resetCart()`.
 
 ### Two ways to expose a remote
 
@@ -259,7 +289,7 @@ mfe-vue/                 # Vue 3 remote, exposes mount()
 ├── contracts/           # OpenAPI spec of this team's API
 ├── src/                 # Code, tests (*.twd.test.ts) and mocks
 └── twd.config.json      # twd-cli: dev server, contracts, coverage and recording
-packages/bus/            # The store they all share
+packages/bus/            # The counter and the cart they all share
 tooling/                 # How the apps start TWD, coverage and the wait for the remotes
 ```
 

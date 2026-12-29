@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import Widget from './Widget';
+import Products from './Products';
 import './standalone.css';
 import { startTWD } from '../../tooling/start-twd';
 
@@ -9,6 +10,8 @@ import { startTWD } from '../../tooling/start-twd';
  * it without booting the host — open http://localhost:3001 directly.
  * The host never loads this file; it only loads the exposed `./Widget`.
  */
+const isShop = () => window.location.pathname === '/shop';
+
 const rootEl = document.getElementById('root');
 if (rootEl) {
   const root = ReactDOM.createRoot(rootEl);
@@ -19,11 +22,11 @@ if (rootEl) {
   const render = () =>
     root.render(
       <React.StrictMode key={visits++}>
-        <main className="standalone">
+        <main className={isShop() ? 'standalone standalone--wide' : 'standalone'}>
           <p className="standalone__note">
             Running standalone on :3001. The host is not involved.
           </p>
-          <Widget />
+          {isShop() ? <Products /> : <Widget />}
         </main>
       </React.StrictMode>,
     );

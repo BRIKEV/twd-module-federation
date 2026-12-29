@@ -16,6 +16,7 @@ export default createModuleFederationConfig({
   // DOM node and this remote renders into it with its own ReactDOM.
   exposes: {
     './mount': './src/mount.tsx',
+    './checkout': './src/checkout.tsx',
   },
 
   shared: {

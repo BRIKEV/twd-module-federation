@@ -20,13 +20,26 @@ declare module 'mfe_react_modern/Widget' {
   export default Widget;
 }
 
+declare module 'mfe_react_modern/Products' {
+  const Products: import('react').ComponentType<Record<string, never>>;
+  export default Products;
+}
+
 // Contract B — React 17 inside, plain DOM at the boundary.
 declare module 'mfe_react_legacy/mount' {
+  export const mount: RemoteMountFn;
+}
+
+declare module 'mfe_react_legacy/checkout' {
   export const mount: RemoteMountFn;
 }
 
 // Contract B — Vue 3 inside, plain DOM at the boundary. Note the type is
 // identical to the legacy React one: the host cannot tell them apart.
 declare module 'mfe_vue/mount' {
+  export const mount: RemoteMountFn;
+}
+
+declare module 'mfe_vue/summary' {
   export const mount: RemoteMountFn;
 }

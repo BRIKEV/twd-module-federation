@@ -15,6 +15,7 @@ export default createModuleFederationConfig({
   // boundary, so the host can `React.lazy()` this directly.
   exposes: {
     './Widget': './src/Widget.tsx',
+    './Products': './src/Products.tsx',
   },
 
   shared: {

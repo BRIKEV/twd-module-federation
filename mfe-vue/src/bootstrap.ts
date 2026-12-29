@@ -1,4 +1,5 @@
-import { mount } from './mount';
+import { mount as mountWidget } from './mount';
+import { mount as mountSummary } from './summary';
 import './standalone.css';
 import { startTWD } from '../../tooling/start-twd';
 
@@ -19,13 +20,16 @@ if (rootEl) {
   const slot = document.createElement('div');
   rootEl.appendChild(slot);
 
-  let unmount = mount(slot);
+  const mount = () =>
+    window.location.pathname === '/shop' ? mountSummary(slot) : mountWidget(slot);
+
+  let unmount = mount();
 
   // Tear down and mount again on every navigation, so each `twd.visit()` starts
   // from a fresh app. It also runs the teardown half of the mount contract.
   window.addEventListener('popstate', () => {
     unmount();
-    unmount = mount(slot);
+    unmount = mount();
   });
 }
 
