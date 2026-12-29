@@ -1,0 +1,142 @@
+/* The order summary. Owned by the summary team. */
+
+.shop-summary {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  background: #fff;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: #111827;
+}
+
+.shop-summary [role='tablist'] {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: #f3f4f6;
+}
+
+.shop-summary [role='tab'] {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.shop-summary [role='tab'][aria-selected='true'] {
+  background: #047857;
+  color: #fff;
+}
+
+.shop-summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-summary li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-summary li.is-new {
+  border-radius: 0.5rem;
+  background: #ecfdf5;
+}
+
+.shop-summary__name {
+  font-weight: 600;
+}
+
+.shop-summary small {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: #4b5563;
+}
+
+.shop-summary__quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.shop-summary__quantity output {
+  min-width: 1.2rem;
+  text-align: center;
+}
+
+.shop-summary__quantity button {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #9ca3af;
+  border-radius: 50%;
+  background: #fff;
+  font: inherit;
+  color: #047857;
+  cursor: pointer;
+}
+
+.shop-summary__quantity button:disabled {
+  border-color: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.shop-summary button:focus-visible {
+  outline: 3px solid #047857;
+  outline-offset: 2px;
+}
+
+.shop-summary__total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.9rem 0.5rem 0;
+}
+
+.shop-summary__note {
+  margin: 1.5rem 0;
+  text-align: center;
+  color: #4b5563;
+}
+
+.shop-summary__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.shop-summary__error p {
+  margin: 0;
+}
+
+.shop-summary__error button {
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: #047857;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

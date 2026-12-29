@@ -15,6 +15,7 @@ export default createModuleFederationConfig({
   // host's side, mounting Vue and mounting React 17 are the same call.
   exposes: {
     './mount': './src/mount.ts',
+    './summary': './src/summary.ts',
   },
 
   shared: {
