@@ -6,22 +6,44 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Seconds, before any server starts: a broken test fails here, not in the browser.
+      - name: Lint TWD tests
+        run: npm run lint:twd
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Build
+        run: npm run build
+
   test:
-    # Each remote owns its suite, twd.config.json and port, and runs standalone —
-    # the host is never involved. One job per remote, like three team pipelines.
+    # One job per app, like separate team pipelines. Each remote runs its own
+    # suite without the host. The host job starts all four apps.
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - app: mfe-react-modern
-            port: 3001
-          - app: mfe-react-legacy
-            port: 3002
-          - app: mfe-vue
-            port: 3003
+        app: [mfe-react-modern, mfe-react-legacy, mfe-vue, host]
     name: test (${{ matrix.app }})
     runs-on: ubuntu-latest
+    env:
+      APP: ${{ matrix.app }}
 
     steps:
       - name: Checkout repository
@@ -36,11 +58,64 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # mock-sw.js is gitignored on purpose; generate it for this remote.
+      # mock-sw.js is gitignored on purpose; generate it for this app.
       - name: Install mock service worker
-        run: npm run setup:twd -w ${{ matrix.app }}
+        run: npm run setup:twd -w "$APP"
 
+      # npm hoists twd-cli to the root node_modules, but the action below looks
+      # for it inside working-directory. Link it there if npm did not put it there.
+      - name: Make twd-cli visible in the workspace
+        run: |
+          mkdir -p "$APP/node_modules/.bin"
+          for entry in twd-cli .bin/twd-cli; do
+            [ -e "$APP/node_modules/$entry" ] || ln -s "$PWD/node_modules/$entry" "$APP/node_modules/$entry"
+          done
+
+      # Starts the app from webServer in its twd.config.json, and stops it afterwards.
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
         with:
           working-directory: ${{ matrix.app }}
+          # The action always uploads as "twd-report", and four jobs cannot
+          # upload the same name. The next step uploads one per app.
+          upload-report: 'false'
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: twd-report-${{ matrix.app }}
+          path: ${{ matrix.app }}/.twd/report
+
+      - name: Display coverage
+        run: npm run collect:coverage:text -w "$APP"
+
+  # One comment for the whole pull request, with a section per app. The action's
+  # own contract-report would post four comments that do not name their app.
+  contract-report:
+    needs: test
+    if: >-
+      always() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: twd-report-*
+
+      - name: Comment the contract reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for app in mfe-react-modern mfe-react-legacy mfe-vue host; do
+            echo "## $app"
+            cat "twd-report-$app/summary.md" 2>/dev/null || echo "No report."
+            echo
+          done > body.md
+          echo "[View full reports](${RUN_URL})" >> body.md
+          gh pr comment "$PR_URL" --body-file body.md

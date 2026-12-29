@@ -17,17 +17,11 @@ jobs:
     if: >-
       github.event.label.name == 'record' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    # One job per remote, mirroring ci.yml.
+    # One job per app, mirroring ci.yml.
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - app: mfe-react-modern
-            port: 3001
-          - app: mfe-react-legacy
-            port: 3002
-          - app: mfe-vue
-            port: 3003
+        app: [mfe-react-modern, mfe-react-legacy, mfe-vue, host]
     name: record (${{ matrix.app }})
     runs-on: ubuntu-latest
     # Belt, not workaround: a recording must never cost more than a recording.
@@ -59,6 +53,8 @@ jobs:
       - name: Install mock service worker
         run: npm run setup:twd -w ${{ matrix.app }}
 
+      # This action installs its own twd-cli outside the project, so it does not
+      # need the link that ci.yml makes for the run action.
       - name: Record the tests this branch added
         id: rec
         uses: BRIKEV/twd-cli/.github/actions/record@a4adb2eda3c7c6a0fac10845e52c4dc391f35d29 # v1.17.0
@@ -80,7 +76,7 @@ jobs:
           if [ "${CLIPS:-0}" = "0" ]; then
             gh pr comment "$PR_NUMBER" --body "Nothing to record in ${APP}: this branch added no TWD tests there."
           else
-            gh pr comment "$PR_NUMBER" --body "Recording (${APP}): ${CLIPS} clip(s), one per test this branch added — [download the artifact](${VIDEO_URL}) and unzip."
+            gh pr comment "$PR_NUMBER" --body "Recording (${APP}): ${CLIPS} clip(s), one per test this branch added: [download the artifact](${VIDEO_URL}) and unzip."
           fi
 
       # Dropping the label makes a retry one click instead of remove-then-add.
