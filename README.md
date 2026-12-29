@@ -234,7 +234,7 @@ npx twd-cli run --record --test "updates every framework"
 
 This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test in `.twd/report/recordings/`, without the sidebar.
 
-In a pull request, add the `record` label. The recording workflow then records the tests the branch added, app by app, and comments a link to the videos.
+In a pull request, add the `record` label. The recording workflow then records the tests the branch added, app by app, and comments a link to the videos. See it in [#1](https://github.com/BRIKEV/twd-module-federation/pull/1).
 
 The size and speed of the clips are under `record` in each `twd.config.json`.
 
