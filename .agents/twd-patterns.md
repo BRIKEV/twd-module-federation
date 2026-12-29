@@ -48,7 +48,7 @@ Every run writes `.twd/report/` inside the app: `run.json` (the result), `summar
 ```typescript
 import { twd, userEvent, screenDom, within, expect } from "twd-js";
 import { describe, it, beforeEach } from "twd-js/runner";
-import { reset } from "@poc/bus";
+import { reset, resetCart } from "@poc/bus";
 ```
 
 Tests live next to the code, as `src/*.twd.test.ts`, with JSON mocks in `src/mocks/`.
@@ -61,7 +61,8 @@ Tests live next to the code, as `src/*.twd.test.ts`, with JSON mocks in `src/moc
 ## Visit Paths
 
 ```typescript
-await twd.visit("/");
+await twd.visit("/");      // the shared counter
+await twd.visit("/shop");  // the shop, or this team's part of it
 ```
 
 There is no router. Each `bootstrap` file listens to `popstate`, which `twd.visit()` dispatches, and mounts its UI again. Component state starts fresh on every visit. In the host the remotes are unmounted and mounted too, but their containers stay loaded.
@@ -72,7 +73,8 @@ There is no router. Each `bootstrap` file listens to `popstate`, which `twd.visi
 beforeEach(() => {
   twd.clearRequestMockRules();
   // The store is a module, so a visit does not reset it.
-  reset("test setup");
+  reset("test setup"); // counter
+  resetCart();         // shop
 });
 ```
 
@@ -86,6 +88,17 @@ await userEvent.click(await vue.findByRole("button", { name: "+1" }));
 ```
 
 React and Vue do not update the DOM at the same moment. After an action, use `findBy*` in each card, not `getBy*`.
+
+## The other teams
+
+In a remote, the test does the part of the teams that are not there, through `@poc/bus`:
+
+```typescript
+addToCart({ id: "p2", name: "Desk lamp", price: 3450, stock: 5 }); // products team
+orderPlaced("A-1042"); // checkout team
+```
+
+To check what this team tells the others, read `getCart()`.
 
 ## Mocking
 
