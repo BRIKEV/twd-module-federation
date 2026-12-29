@@ -1,269 +1,283 @@
-# TWD × Module Federation
+# TWD + Module Federation: a mini tutorial
 
-**Three microfrontends. Three frameworks. Three teams. One page.**
-Every team tests its own UI in a real browser, against its own mocks, without
-blocking anybody else.
+One page made of three microfrontends (React 19, React 17 and Vue 3), joined with [Module Federation](https://module-federation.io/) and tested with [TWD (Test While Developing)](https://twd.dev/). Use it to see how each team tests its own remote alone, and how the host tests the page they make together.
 
-A showcase for [TWD](https://twd.dev) in the architecture it suits best: a React
-19 host composing a React 19 remote, a **React 17** remote still on the pre-18
-API, and a **Vue 3** remote — each built, served, tested and deployed
-independently.
+![TWD sidebar on a Module Federation host page: a test clicks +1 in the Vue card, the counters of React 19 and React 17 change too, and then the four host tests pass](docs/twd-sidebar.gif)
 
-| App | Port | Stack | Federation contract | Tests |
-|---|---|---|---|---|
-| `host/` | 3000 | React 19 | — (shell) | — |
-| `mfe-react-modern/` | 3001 | React 19 | **A** — exposes a React component | 4 |
-| `mfe-react-legacy/` | 3002 | React 17, pre-18 API | **B** — exposes `mount`/`unmount` | 4 |
-| `mfe-vue/` | 3003 | Vue 3 | **B** — exposes `mount`/`unmount` | 4 |
-| `packages/bus/` | — | plain ESM, zero deps | shared singleton store | — |
+Those are real tests, clicking through the real page in the browser. No backend is running: TWD mocks every request.
 
-## Try it
+| Step | What you get |
+|---|---|
+| [1. Watch tests in the browser](#1-watch-tests-in-the-browser) | A sidebar in each app that runs its tests while you code |
+| [2. Read a test](#2-read-a-test) | Mock the API, use the page, check the result |
+| [3. Test a federated page](#3-test-a-federated-page) | What to test in a remote, what to test in the host, and why |
+| [4. Run them headlessly](#4-run-them-headlessly) | The same tests in the terminal, ready for CI |
+| [5. Contract testing](#5-contract-testing) | Mocks that cannot drift from each team's OpenAPI spec |
+| [6. Code coverage](#6-code-coverage) | Which lines your tests never reach |
+| [7. Video of a test](#7-video-of-a-test) | A clip for whoever reviews your pull request |
+| [8. All of it in CI](#8-all-of-it-in-ci) | One pipeline per app, like separate teams |
 
-```bash
+## Start
+
+```sh
 npm install
-npm run setup     # twd-js init public, in all three remotes
+npm run setup   # copies TWD's mock service worker into each app
 npm run dev
 ```
 
-- **http://localhost:3000** — the composed page, all three remotes together
-- **http://localhost:3001** … **3003** — each remote alone, with its TWD sidebar
+| App | URL | Stack | What it exposes | Tests |
+|---|---|---|---|---|
+| `host/` | <http://localhost:3000> | React 19 | Nothing: it is the page | 4 |
+| `mfe-react-modern/` | <http://localhost:3001> | React 19 | A React component | 4 |
+| `mfe-react-legacy/` | <http://localhost:3002> | React 17, pre-18 API | `mount(el, props)` | 4 |
+| `mfe-vue/` | <http://localhost:3003> | Vue 3 | `mount(el, props)` | 4 |
 
-Then run the suites. `twd-cli` starts each remote's `npm run dev` from `webServer` when that remote's URL is not already answering:
+Every URL has its own TWD sidebar with its own tests. The cards say `api offline` because there is no API. The tests don't need one.
 
-```bash
-npm test          # twd-cli against all three remotes
-npm test -w mfe-vue   # or just one team's suite
-```
+## 1. Watch tests in the browser
 
-```
-> mfe-vue@1.0.0 test
-> twd-cli run
+Open any of the four apps and expand the sidebar on the left:
 
-Navigating to http://localhost:3003 ...
-Running 4 test(s)...
+- Press **Run All**, or the play button next to one test.
+- Set **Speed** to 300 or 600 ms to follow each step.
+- Click through the log of a test to see every query, event and assertion.
 
---- Run complete ---
-  Passed: 4 | Failed: 0 | Skipped: 0
-  Duration: 1.3s
-```
+Now edit [`mfe-vue/src/VueWidget.twd.test.ts`](mfe-vue/src/VueWidget.twd.test.ts) and save. The page reloads with your change, ready to run again.
 
-Same suites, same runner, in the sidebar during development and in CI via
-[`twd-cli`](https://www.npmjs.com/package/twd-cli).
+These apps use Rsbuild, not Vite, so the `twd()` Vite plugin does not apply. Each app needs two things instead:
 
-## Why TWD fits this architecture
-
-**Each team owns its own mocks.** Every remote has its own `twd-js`, its own
-`mock-sw.js`, its own `twd.config.json` and its own suites. The three teams here
-mock `/api/modern/*`, `/api/legacy/*` and `/api/vue/*` respectively — no shared
-fixture file, no shared test repo, nothing to coordinate. A vendor can be handed
-"ship a green TWD suite" as an acceptance criterion, and it runs in *their*
-pipeline against *their* dev server.
-
-**One test API across three frameworks.** These suites are near-identical
-despite running against React 19 hooks, a React 17 class component and a Vue 3
-SFC:
+1. The service worker file, `public/mock-sw.js`. `npm run setup` runs `twd-js init public` in each app. The file is in `.gitignore`, so a production build from a clean checkout cannot publish it.
+2. A few lines in the entry file, such as [`mfe-vue/src/bootstrap.ts`](mfe-vue/src/bootstrap.ts):
 
 ```ts
-it('increments the shared counter', async () => {
-  await counterReaches('0');
-  await userEvent.click(await screenDom.findByRole('button', { name: '+1' }));
-  await counterReaches('1');
-});
-```
-
-TWD queries the DOM and the accessibility tree, so it neither knows nor cares
-which framework rendered the page. No shallow rendering, no per-framework test
-renderer, no adapter per stack.
-
-**Tests survive the migration.** This is the sharpest fit. Microfrontends
-usually exist because someone is strangling a legacy app one route at a time —
-that React 17 remote is the legacy app. When it finally moves to React 19, its
-tests don't change, because they were never coupled to React in the first place.
-The scariest part of the business case gets a lot less scary when the test suite
-is the thing that *survives* the rewrite.
-
-**Real browser, real DOM, real service worker.** Two React copies genuinely
-coexist on the composed page here; the mocks run through an actual service
-worker. That's not something a jsdom-based runner can represent honestly.
-
-**The same suite runs in CI.** `twd-cli` opens a headless browser, points it at
-the dev server and lets TWD's in-browser runner do the work. No second test
-framework, no rewriting sidebar tests into something else for the pipeline.
-
-## Setting it up, per remote
-
-Three steps, identical regardless of framework:
-
-```bash
-npm install twd-js twd-cli --workspace <remote>   # 1. dependencies
-cd <remote> && npx twd-js init public             # 2. mock-sw.js at the origin root
-```
-
-`mock-sw.js` is **gitignored** here rather than committed, which is why step 2
-is wired up as `npm run setup`. A production pipeline builds from a clean
-checkout and never runs setup, so the worker can't be published — no build-time
-strip needed, on any bundler. The trade-off is that every clone runs one extra
-command; committing the file instead is perfectly valid, it just means you own
-keeping it out of `dist/`.
-
-```ts
-// 3. src/bootstrap.tsx — the standalone entry, NOT the exposed module
 if (import.meta.env.DEV) {
-  void (async () => {
-    // Rspack's equivalent of Vite's import.meta.glob.
-    const ctx = import.meta.webpackContext('./', {
-      recursive: true,
-      regExp: /\.twd\.test\.tsx?$/,
-    });
-    const tests = Object.fromEntries(
-      ctx.keys().map((key) => [key, () => Promise.resolve(ctx(key))]),
-    );
-
-    const { initTWD } = await import('twd-js/bundled');
-    initTWD(tests, { serviceWorker: true, serviceWorkerUrl: '/mock-sw.js' });
-  })();
+  void startTWD(
+    // What `import.meta.glob` is in Vite.
+    import.meta.webpackContext('./', { recursive: true, regExp: /\.twd\.test\.ts$/ }),
+  );
 }
 ```
 
-Plus a `twd.config.json` pointing `twd-cli` at that remote's port:
+[`tooling/start-twd.ts`](tooling/start-twd.ts) registers the service worker, waits until it controls the page and then calls `initTWD` with the tests it found. The order matters in CI: a mock registered before the worker is ready never reaches it.
 
-```json
-{ "url": "http://localhost:3003", "webServer": { "command": "npm run dev" }, "coverage": false }
-```
+## 2. Read a test
 
-Two notes. `import.meta.webpackContext` is the Rspack form — Vite's
-`import.meta.glob` doesn't exist here and CRA's `require.context` isn't right
-either. And TWD goes in the remote's **standalone** entry, never in the exposed
-module; see [findings](#findings) for why.
-
-## How the tests are written
-
-Following [twd.dev/writing-tests](https://twd.dev/writing-tests): `findBy*`
-first, then role → label → text → testid. There are **no test ids and no CSS
-selectors** in any suite — 9 `findByRole` and 10 `findByText` across the three.
-
-Two things make that possible:
-
-- **The counter is an `<output>`, not a `<span>`.** It's the correct element for
-  a computed value and carries an implicit `role="status"`, so it's reachable
-  semantically. Where markup can't be queried accessibly, that's usually an
-  accessibility bug rather than a reason for a test id.
-- **The expected value goes in the query, not a following assertion.**
-  `findBy*` retries, so `findByText('1', { selector: 'output' })` waits for the
-  counter to *reach* 1 and can't race React's or Vue's re-render timing.
-
-Querying buttons by accessible name has a useful side effect: the `aria-label`s
-are under test. Drop the label on the `↻` button and the suite fails.
-
-## The federation setup
-
-`shared: { react: { singleton: true } }` is the default advice, and it's wrong
-the moment two microfrontends disagree about React's major version. A React 19
-host cannot hand its React to a React 17 remote. So the contract is chosen **per
-remote**:
-
-**Contract A — expose a React component.** For remotes sharing the host's React
-instance. `mfe-react-modern` is on React 19 like the host, so the host does
-`React.lazy(() => import('mfe_react_modern/Widget'))` and hooks, context and
-Suspense cross the boundary intact.
-
-**Contract B — expose `mount(el, props) => unmount`.** For everything else:
+Most tests have three parts: mock, act and check. This is a shorter version of one in `VueWidget.twd.test.ts`:
 
 ```ts
-// identical signature in mfe-vue and mfe-react-legacy
-export function mount(el: HTMLElement, props: Props): () => void;
+it('falls back when its API fails', async () => {
+  // 1. Mock the API, always before the visit
+  await twd.mockRequest('vueGreeting', {
+    method: 'GET',
+    url: '/api/vue/greeting',
+    response: { error: 'Internal server error' },
+    status: 500,
+  });
+
+  // 2. Use the page as a person would
+  await twd.visit('/');
+  await userEvent.click(await screenDom.findByRole('button', { name: 'Reload greeting' }));
+
+  // 3. Check what happened
+  twd.should(await screenDom.findByText('api offline'), 'be.visible');
+});
 ```
 
-`host/src/RemoteOutlet.tsx` drives this in one small component with nothing
-framework-specific in it, which is why the same ~60 lines mount both Vue 3 and
-React 17. Two React copies end up on the page; each owns a disjoint DOM subtree
-and no React value crosses the boundary.
+The queries come from [Testing Library](https://testing-library.com/docs/queries/about/), so they find elements by role, label or text. The suites of the three remotes are almost the same file, although one runs against React 19 hooks, one against a React 17 class and one against a Vue component.
 
-### Sharing config, per app
+More: [writing tests](https://twd.dev/writing-tests) and [API mocking](https://twd.dev/api-mocking).
 
-| | `react` / `react-dom` | `vue` | `@poc/bus` |
+## 3. Test a federated page
+
+### Alone first, together after
+
+| | In a remote | In the host |
+|---|---|---|
+| Runs on | Its own port. The host and the other teams can be down | Port 3000, with the three remotes running |
+| Mocks | Its own API | The API of every remote it shows |
+| Good for | Everything one team can check | Only what needs several teams |
+| Owned by | That team | The team of the host |
+
+The four tests in [`host/src/App.twd.test.ts`](host/src/App.twd.test.ts) check what no remote can check alone: that the three load on one page, that they share one store, that a click in Vue updates both Reacts, and that one failing API does not affect the other cards.
+
+### Only one TWD on the page
+
+A remote starts TWD in `bootstrap`, the entry of its own page. It never does it in the module it exposes, because the host loads that module and each `initTWD` call adds a sidebar. This way the host page has only the TWD of the host.
+
+Mocks work the same in both places. The remotes call relative URLs such as `/api/vue/greeting`, so inside the host those requests go to port 3000 and the host's service worker answers them.
+
+### Shared dependencies
+
+| | `react` | `vue` | `@poc/bus` |
 |---|---|---|---|
-| host | `singleton: true` | — | `singleton: true, eager: true` |
-| mfe-react-modern | `singleton: true` | — | `singleton: true` |
-| mfe-react-legacy | `singleton: false`, `requiredVersion: '^17.0.0'` → own copy | — | `singleton: true` |
-| mfe-vue | — | not shared, bundled | `singleton: true` |
+| host | `singleton: true` | | `singleton: true, eager: true` |
+| mfe-react-modern | `singleton: true`, uses the host's | | `singleton: true` |
+| mfe-react-legacy | `singleton: false`, brings its own 17 | | `singleton: true` |
+| mfe-vue | | bundled, not shared | `singleton: true` |
 
-`@poc/bus` is a ~40-line callback store with no framework dependency, which is
-exactly why it *can* be a true singleton when React can't. Each card renders a
-`bus instance` id; all four matching is the proof the singleton resolved.
+`@poc/bus` is a small store with no framework in it, so all of them can share one copy. If that breaks, nothing throws: each remote gets its own store and the counters stop matching. This test catches it:
 
-### Three federation gotchas worth stealing
+```ts
+it('gives every remote the same store instance', async () => {
+  await twd.visit('/');
 
-1. **`getState()` must return a referentially stable snapshot.**
-   `useSyncExternalStore` compares with `Object.is`, so rebuilding the object per
-   call looks like a change every render → `Maximum update depth exceeded`.
-2. **The host must share the store `eager: true`.** `React.lazy` fetches a remote
-   during the host's *first render*, before the share scope is populated; that
-   remote silently falls back to its own bundled copy. No error — just two stores
-   and a counter that half-updates.
-3. **Use `remoteEntry.js` URLs, not `mf-manifest.json`.** Manifest URLs are
-   fetched for every remote at host startup, so one offline remote kills the host
-   before React mounts. Kill `:3003` and reload to see the contained version.
+  // The host and the three remotes print the id of the store they imported.
+  for (const name of ['Shared store', 'Modern React', 'Legacy React', 'Vue']) {
+    const card = within(await screenDom.findByRole('region', { name }));
+    twd.should(await card.findByText(instanceId), 'be.visible');
+  }
+});
+```
 
-## Findings
+Try it. Delete the `'@poc/bus'` line in [`mfe-vue/module-federation.config.ts`](mfe-vue/module-federation.config.ts) and run both suites. `npm run test:ci -w mfe-vue` still passes, because alone the remote has nothing to share. `npm run test:ci -w host` fails:
 
-What this POC established about TWD in a federated setup.
+```
+× Host page > gives every remote the same store instance
+× Host page > updates every framework from one click in Vue
+```
 
-**TWD needs no federation awareness to work per-remote.** Install it, point it
-at the origin's own `mock-sw.js`, done. Nothing in the three suites knows
-federation exists. This is the headline result: the per-team story works today,
-unmodified.
+### React and Vue together
 
-**It can't yet run on the composed page.** `initSidebar` appends an unguarded
-`#twd-sidebar-root` on every call, and under federation all three remotes
-execute on the *host's* origin — so three `initTWD()` calls would mean three
-sidebars with duplicate DOM ids. Hence TWD living in each remote's standalone
-entry; the host page is verified to contain no TWD at all.
+- Three cards have a `+1` button. Find the card by its accessible name first, then look inside with `within`, as above.
+- The frameworks do not update the page at the same moment. After a click, use `findBy*` in each card: it waits, and `getBy*` does not.
+- There is no router here. Each `bootstrap` listens to `popstate`, which `twd.visit()` dispatches, and mounts its UI again. Every test starts with fresh components.
+- The shared store is a module, so a visit does not reset it. Each suite does it in `beforeEach`, with `reset('test setup')`.
 
-Encouragingly, `window.__TWD_STATE__` and `window.__TWD_MOCK_STATE__` already
-mean separate copies of twd-js on one page share a registry. The hard part is
-effectively done — an idempotent `initSidebar` is the blocker.
+### Two ways to expose a remote
 
-**A reproducible race in `initTWD`.** `initTests` and `initRequestMocking` are
-both fire-and-forget, so the sidebar — which `twd-cli` waits on as its readiness
-signal — mounts before the service worker has claimed the page. Measured on a
-cold profile: the sidebar appears at 7–12 ms, the worker takes control at
-35–62 ms, and `twd-cli` starts in that gap. With the default `retryCount: 2`
-it's invisible behind a green "Retried (1)"; with `retryCount: 1` the mocked
-test fails **100% of runs in all three remotes**. Not federation-specific —
-it reproduces in any project whose first test mocks a request, and it's fixable
-in `twd-cli` alone. Investigation, measurements and proposed fix:
-`twd-cli/docs/spec-service-worker-readiness.md`.
+- **A React component** ([`Widget.tsx`](mfe-react-modern/src/Widget.tsx)), when the remote and the host use the same React.
+- **A `mount(el, props)` function** that returns its own cleanup ([`mount.ts`](mfe-vue/src/mount.ts)), for everything else. The host uses the same [`RemoteOutlet`](host/src/RemoteOutlet.tsx) for Vue and for React 17.
 
-**One smaller gap.** Suites live in one flat registry with no namespacing, so
-two teams writing `describe('App')` collide with no owner attribution — which
-matters more with external vendors than it sounds, because a failure doesn't
-route to anyone.
+The reasons for each choice are in the comments of the `module-federation.config.ts` files. For example, the host points at `remoteEntry.js` and not at `mf-manifest.json`, so a remote that is down only breaks its own card. Stop `mfe-vue` and reload the host to see it.
 
-Full write-up with fixes ordered by cost: the twd repo,
-`specs/2026-07-27-module-federation-design.md`.
+## 4. Run them headlessly
 
-## Verified
+```sh
+npm run test:ci              # the four apps, one after another
+npm run test:ci -w mfe-vue   # one team
+```
 
-In a real browser, against both `npm run dev` and the production build behind
-`npm run preview`:
+[`twd-cli`](https://twd.dev/ci-execution) starts the dev server, runs the tests in headless Chrome and stops the server. A remote starts only itself. The host starts all four apps, and [`wait-for-remotes.mjs`](tooling/wait-for-remotes.mjs) makes it wait until the remotes answer. Each app writes a report to its own `.twd/report/index.html`.
 
-- all three remotes render; badges report React 19.2.8 / React 17.0.2 / Vue 3.5.40
-- the two React remotes report different versions — two genuine instances
-- `bus instance` id identical across host and all three remotes
-- `+1` in any framework updates the other two and the host bar
-- each remote runs standalone on its own port
-- with `:3003` killed, the other two still render and stay in sync
-- 12 TWD tests green via `twd-cli`, each remote against its own mocked API
-- the federated host page has no TWD sidebar, runner, state or service worker
-- production bundles contain no TWD runtime
+Some useful options, from the folder of an app:
 
-## Known gaps
+```sh
+# Only the tests whose name matches
+npx twd-cli run --test "shared counter"
 
-- Nothing tests the *composition* — per-remote suites deliberately can't, and
-  TWD can't run on the host page yet. That needs the upstream fix or a separate
-  host-owned suite.
-- `npm audit` reports high-severity advisories, all from one transitive
-  `adm-zip` under `@module-federation/dts-plugin`. Build-time only.
-- Remote URLs are hardcoded to `localhost`; a real deployment would inject them
-  per environment.
+# Look for flaky tests: slow down the CPU and repeat
+npx twd-cli run --cpu-throttle 6 --repeat 5
+```
+
+Lint the tests in seconds, without a browser, from the root:
+
+```sh
+npm run lint:twd
+```
+
+## 5. Contract testing
+
+A mock can be wrong and the test still passes. To avoid that, `twd-cli` checks every mock against an OpenAPI spec. Each team has its own, such as [`mfe-vue/contracts/vue-3.0.json`](mfe-vue/contracts/vue-3.0.json).
+
+Try it. In [`mfe-vue/src/mocks/greeting.json`](mfe-vue/src/mocks/greeting.json), add a field that the Vue team's API does not have:
+
+```diff
++ "locale": "en",
+  "message": "hello from the vue mock"
+```
+
+Run `npm run test:ci -w mfe-vue`. The tests still pass, but the run now fails, once for each test that uses the mock:
+
+```
+MOCK ✗ GET /greeting (200): mock "vueGreeting"
+  → response.locale: unexpected property "locale"
+```
+
+The setup is in [`mfe-vue/twd.config.json`](mfe-vue/twd.config.json):
+
+```json
+"contracts": [
+  {
+    "source": "./contracts/vue-3.0.json",
+    "baseUrl": "/api/vue",
+    "mode": "error",
+    "strict": true
+  }
+]
+```
+
+This matters more with microfrontends, because the host mocks APIs that other teams own. [`host/twd.config.json`](host/twd.config.json) points at the same three specs, so when a team changes its contract, the old mocks of the host fail too.
+
+More: [contract testing](https://twd.dev/contract-testing).
+
+## 6. Code coverage
+
+`npm run test:ci` also collects coverage. Print it, or open it as a page:
+
+```sh
+npm run collect:coverage:text
+npm run collect:coverage:html   # then open coverage/index.html in each app
+```
+
+If `npm run dev` is still running, stop it first. `twd-cli` would use those servers, which have no coverage turned on.
+
+TWD's docs use a Vite plugin for this. Here a small Rspack loader does the same job: [`tooling/coverage.ts`](tooling/coverage.ts), turned on with `COVERAGE=true`. Each app reports only its own files.
+
+More: [coverage](https://twd.dev/coverage).
+
+## 7. Video of a test
+
+```sh
+cd host
+npx twd-cli run --record --test "updates every framework"
+```
+
+This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test in `.twd/report/recordings/`, without the sidebar.
+
+In a pull request, add the `record` label. The recording workflow then records the tests the branch added, app by app, and comments a link to the videos.
+
+The size and speed of the clips are under `record` in each `twd.config.json`.
+
+More: [recording](https://twd.dev/recording).
+
+## 8. All of it in CI
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | Pushes and pull requests to `main` | Lints, type-checks and builds. Tests each app in its own job, prints its coverage and comments the contract reports on the pull request |
+| [`twd-record.yml`](.github/workflows/twd-record.yml) | A pull request gets the `record` label | Records the tests the branch added and comments a link to the videos of each app |
+
+With npm workspaces, `twd-cli` is installed in the root `node_modules`, and the GitHub Action looks for it in the folder of the app. One step in `ci.yml` links it there.
+
+## Project structure
+
+```
+host/                    # The page: React 19, loads the three remotes
+mfe-react-modern/        # React 19 remote, exposes a component
+mfe-react-legacy/        # React 17 remote, exposes mount()
+mfe-vue/                 # Vue 3 remote, exposes mount()
+├── contracts/           # OpenAPI spec of this team's API
+├── src/                 # Code, tests (*.twd.test.ts) and mocks
+└── twd.config.json      # twd-cli: dev server, contracts, coverage and recording
+packages/bus/            # The store they all share
+tooling/                 # How the apps start TWD, coverage and the wait for the remotes
+```
+
+## Other commands
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Builds the four apps for production, without TWD |
+| `npm run preview` | Serves the production builds |
+| `npm run type-check` | Type-checks the four apps |
+| `npm run dev -w mfe-vue` | Starts only one remote |
+
+## Known limits
+
+- The URLs of the remotes are `localhost`. A real deployment would set them per environment.
+
+## Learn more
+
+- [TWD documentation](https://twd.dev/)
+- [Module Federation documentation](https://module-federation.io/)
+- The same idea in single apps: [Vue](https://github.com/BRIKEV/twd-vue-example), [React Router](https://github.com/BRIKEV/twd-react-router), [Solid](https://github.com/BRIKEV/twd-solid-example) and [VanJS](https://github.com/BRIKEV/twd-vanjs-example)
