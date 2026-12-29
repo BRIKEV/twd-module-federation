@@ -1,0 +1,8 @@
+[
+  {"id": "p1", "name": "Canvas backpack", "category": "Bags", "price": 5900, "stock": 8},
+  {"id": "p2", "name": "Desk lamp", "category": "Home", "price": 3450, "stock": 5},
+  {"id": "p3", "name": "Enamel mug", "category": "Kitchen", "price": 1290, "stock": 24},
+  {"id": "p4", "name": "Notebook, A5", "category": "Stationery", "price": 890, "stock": 40},
+  {"id": "p5", "name": "Steel bottle", "category": "Kitchen", "price": 2400, "stock": 1},
+  {"id": "p6", "name": "Wool blanket", "category": "Home", "price": 7200, "stock": 3}
+]

@@ -1,0 +1,148 @@
+/* The products table. Owned by the products team. */
+
+.shop-products {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  background: #fff;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: #111827;
+}
+
+.shop-products__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.shop-products h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.shop-products input {
+  box-sizing: border-box;
+  flex: 0 1 17rem;
+  min-width: 0;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #9ca3af;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.shop-products__scroll {
+  overflow-x: auto;
+}
+
+.shop-products table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.shop-products th,
+.shop-products td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.shop-products thead th {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.shop-products tbody th {
+  font-weight: 600;
+}
+
+.shop-products small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #6b7280;
+}
+
+.shop-products .shop-products__number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-products__sort {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.shop-products .shop-products__action {
+  width: 6.5rem;
+  text-align: right;
+}
+
+.shop-products__action button,
+.shop-products__error button {
+  min-width: 5.5rem;
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: #0062d6;
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-products__action button:disabled {
+  background: #e5e7eb;
+  color: #4b5563;
+  cursor: not-allowed;
+}
+
+.shop-products button:focus-visible,
+.shop-products input:focus-visible {
+  outline: 3px solid #0062d6;
+  outline-offset: 2px;
+}
+
+.shop-products__note {
+  margin: 2rem 0;
+  text-align: center;
+  color: #4b5563;
+}
+
+.shop-products__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.shop-products__error p {
+  margin: 0;
+}
+
+.shop-products__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

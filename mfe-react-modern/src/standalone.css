@@ -22,3 +22,8 @@ body {
   font-size: 0.85rem;
   color: #4b5563;
 }
+
+/* The products table needs more room than a card. */
+.standalone--wide {
+  max-width: 46rem;
+}
