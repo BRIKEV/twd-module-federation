@@ -1,0 +1,92 @@
+/* The checkout form. Owned by the checkout team. */
+
+.shop-checkout {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  background: #fff;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: #111827;
+}
+
+.shop-checkout h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.shop-checkout form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.shop-checkout__field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.shop-checkout label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.shop-checkout input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #9ca3af;
+  border-radius: 0.6rem;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.shop-checkout input[aria-invalid] {
+  border-color: #b91c1c;
+}
+
+.shop-checkout__error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #b91c1c;
+}
+
+.shop-checkout button {
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-checkout button:disabled {
+  background: #e5e7eb;
+  color: #4b5563;
+  cursor: not-allowed;
+}
+
+.shop-checkout button:focus-visible,
+.shop-checkout input:focus-visible {
+  outline: 3px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+.shop-checkout__message {
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.75rem;
+  font-size: 0.92rem;
+}
+
+.shop-checkout__message--ok {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.shop-checkout__message--error {
+  background: #fef2f2;
+  color: #991b1b;
+}

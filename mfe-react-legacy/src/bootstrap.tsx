@@ -1,5 +1,6 @@
 import ReactDOM from 'react-dom';
 import LegacyWidget from './LegacyWidget';
+import CheckoutForm from './CheckoutForm';
 import './widget.css';
 import './standalone.css';
 import { startTWD } from '../../tooling/start-twd';
@@ -20,7 +21,11 @@ if (rootEl) {
         <p className="standalone__note">
           Running standalone on :3002. The host is not involved.
         </p>
-        <LegacyWidget />
+        {window.location.pathname === '/shop' ? (
+          <CheckoutForm />
+        ) : (
+          <LegacyWidget />
+        )}
       </main>,
       rootEl,
     );
