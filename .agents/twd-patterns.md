@@ -2,76 +2,95 @@
 
 ## Project Configuration
 
-npm workspaces, Rsbuild/Rspack + Module Federation (non-Vite: manual `initTWD` setup).
-TWD runs in each remote's **standalone** entry only — never in the host or an exposed module.
+npm workspaces, Rsbuild/Rspack and Module Federation. There is no Vite, so no `twd()` plugin: every app starts TWD by hand, with `startTWD` from `tooling/start-twd.ts`.
 
-| Remote | Framework | Port | App URL | Entry point |
+| App | Framework | Port | Entry point with TWD | Suite |
 |---|---|---|---|---|
-| `mfe-react-modern/` | React 19 | 3001 | http://localhost:3001 | `src/bootstrap.tsx` |
-| `mfe-react-legacy/` | React 17 (pre-18 API) | 3002 | http://localhost:3002 | `src/bootstrap.tsx` |
-| `mfe-vue/` | Vue 3 | 3003 | http://localhost:3003 | `src/bootstrap.ts` |
+| `mfe-react-modern/` | React 19 | 3001 | `src/bootstrap.tsx` | This remote alone |
+| `mfe-react-legacy/` | React 17 (pre-18 API) | 3002 | `src/bootstrap.tsx` | This remote alone |
+| `mfe-vue/` | Vue 3 | 3003 | `src/bootstrap.ts` | This remote alone |
+| `host/` | React 19 | 3000 | `src/bootstrap.tsx` | The composed page |
 
-- **Base path**: / (each remote)
+- **Never start TWD in an exposed module** (`Widget.tsx`, `mount.tsx`, `mount.ts`). The host loads those, and every call adds a sidebar.
 - **Dev command**: `npm run dev` (all apps) or `npm run dev -w <remote>` (one remote)
 - **Default branch**: main
-- **Public folder**: `<remote>/public/` — `mock-sw.js` is gitignored; generate with `npm run setup`
-- **Test discovery**: `import.meta.webpackContext('./', { recursive: true, regExp: /\.twd\.test\.tsx?$/ })`
-- **Runner config**: one `twd.config.json` per remote
+- **Public folder**: `<app>/public/`. `mock-sw.js` is gitignored; generate it with `npm run setup`
+- **Test discovery**: `import.meta.webpackContext('./', { recursive: true, regExp: /\.twd\.test\.ts$/ })`
+- **Type-check command**: `npm run type-check`
+- **Test lint**: `npm run lint:twd`
 - **Closing run**: full suite
 
 ### Runner Commands
 
-twd-cli drives its own headless browser. `webServer.command` in each remote's `twd.config.json` is `npm run dev`, so the CLI starts that remote when its URL is not already answering.
-Run from the remote's directory (or via `-w <remote>` from the root).
+Each app has its own `twd.config.json`, whose `webServer` starts what it needs: a remote starts only itself, the host starts all four apps and waits for the remotes. A server that is already up is used and left running.
+
+Run from the app's directory, or with `-w <app>` from the root.
 
 ```bash
-# Run all tests (all three remotes / one remote)
+# All the apps / one app
 npm run test:ci
 npm run test:ci -w mfe-vue
 
-# Run specific tests by name (matches "suite > test", case-insensitive; repeatable)
+# Specific tests by name (matches "suite > test", case-insensitive; repeatable)
 cd mfe-vue && npx twd-cli run --test "increments the shared counter"
 
 # Only the tests this branch added or changed
 cd mfe-vue && npx twd-cli run --changed-since origin/main
 
 # Record a run to video (one clip per matched test, needs ffmpeg)
-cd mfe-vue && npx twd-cli run --record --test "renders on Vue 3"
+cd host && npx twd-cli run --record --test "updates every framework"
 ```
 
-Every run writes `.twd/report/` inside the remote: `run.json` (the result), `summary.md` and `index.html`. The folder is replaced on each run.
+Every run writes `.twd/report/` inside the app: `run.json` (the result), `summary.md` and `index.html`. The folder is replaced on each run.
 
 ## Standard Imports
 
 ```typescript
-import { twd, userEvent, screenDom } from "twd-js";
+import { twd, userEvent, screenDom, within, expect } from "twd-js";
 import { describe, it, beforeEach } from "twd-js/runner";
 import { reset } from "@poc/bus";
 ```
 
+Tests live next to the code, as `src/*.twd.test.ts`, with JSON mocks in `src/mocks/`.
+
+## Where does a test go?
+
+- In the remote, by default: everything one team can check with its own mocks.
+- In the host, only what needs several remotes: they load, they share one store, one failing team does not take down the others.
+
 ## Visit Paths
 
-Base path is `/`. Existing suites test the standalone page as booted and do not call `twd.visit`.
+```typescript
+await twd.visit("/");
+```
+
+There is no router. Each `bootstrap` file listens to `popstate`, which `twd.visit()` dispatches, and mounts its UI again. Component state starts fresh on every visit. In the host the remotes are unmounted and mounted too, but their containers stay loaded.
 
 ## Standard beforeEach
 
 ```typescript
 beforeEach(() => {
   twd.clearRequestMockRules();
-  // Shared store — reset it so counter assertions are deterministic.
+  // The store is a module, so a visit does not reset it.
   reset("test setup");
 });
 ```
 
-## Mocking
+## Queries
 
-Each remote mocks only its own API prefix: `/api/modern/*`, `/api/legacy/*`, `/api/vue/*`.
-
-## Portals and Dialogs
-
-Use `screenDomGlobal` instead of `screenDom` for elements rendered in portals (modals, dropdowns, tooltips):
+In the host, several cards have the same buttons. Scope by the accessible name of the card:
 
 ```typescript
-import { screenDomGlobal } from "twd-js";
-const modal = screenDomGlobal.getByRole("dialog");
+const vue = within(await screenDom.findByRole("region", { name: "Vue" }));
+await userEvent.click(await vue.findByRole("button", { name: "+1" }));
 ```
+
+React and Vue do not update the DOM at the same moment. After an action, use `findBy*` in each card, not `getBy*`.
+
+## Mocking
+
+Each remote calls only its own prefix: `/api/modern/*`, `/api/legacy/*`, `/api/vue/*`. The URLs are relative, so in the host those requests go to the host's origin and the host's service worker answers them.
+
+## Contract Validation
+
+Each team owns a spec, `<remote>/contracts/*-3.0.json`, checked in strict `error` mode. `host/twd.config.json` uses the three of them, so a host mock cannot drift from the team that owns the API.
