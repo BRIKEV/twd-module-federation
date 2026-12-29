@@ -2,18 +2,23 @@
 
 body {
   margin: 0;
-  background: #f8fafc;
+  min-height: 100vh;
+  background:
+    radial-gradient(42% 56% at 100% 0%, #537dff1a 0%, #fff0 100%),
+    radial-gradient(80% 58% at 0% 0%, #a673ff33 0%, #fff0 100%),
+    #fff;
 }
 
 .standalone {
+  box-sizing: border-box;
   max-width: 26rem;
-  margin: 3rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 .standalone__note {
-  margin: 0 0 0.75rem;
-  font-size: 0.75rem;
-  color: #64748b;
+  margin: 0 0 0.9rem;
+  font-size: 0.85rem;
+  color: #4b5563;
 }

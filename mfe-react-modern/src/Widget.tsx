@@ -7,8 +7,8 @@ import './widget.css';
  * mocks. Nothing else on the page calls /api/modern/*, so this team can mock it
  * in their own TWD tests without coordinating with anyone.
  *
- * There is no server behind it in the POC — a 404 just leaves the fallback in
- * place, which is also what makes the mocked test result obvious.
+ * There is no server behind it, so by hand you see the fallback. The tests mock
+ * the endpoint.
  */
 const FALLBACK_GREETING = 'api offline';
 
@@ -47,14 +47,14 @@ export default function Widget() {
   }, [loadGreeting]);
 
   return (
-    <section className="mfe-card mfe-card--modern">
+    <section className="mfe-card mfe-card--modern" aria-label="Modern React">
       <header className="mfe-card__head">
         <h2 className="mfe-card__title">Modern React</h2>
         <span className="mfe-card__badge">react {React.version}</span>
       </header>
 
       <p className="mfe-card__contract">
-        <strong>Contract A</strong> — exposed as a React component, shares the
+        <strong>Contract A.</strong> Exposed as a React component, shares the
         host&rsquo;s React instance. Reads the store with{' '}
         <code>useSyncExternalStore</code>.
       </p>

@@ -70,14 +70,14 @@ export default class LegacyWidget extends React.Component<Props, State> {
     const { count, lastSource, greeting } = this.state;
 
     return (
-      <section className="mfe-card mfe-card--legacy">
+      <section className="mfe-card mfe-card--legacy" aria-label="Legacy React">
         <header className="mfe-card__head">
           <h2 className="mfe-card__title">Legacy React</h2>
           <span className="mfe-card__badge">react {React.version}</span>
         </header>
 
         <p className="mfe-card__contract">
-          <strong>Contract B</strong> — own React instance, mounted by the host
+          <strong>Contract B.</strong> Own React instance, mounted by the host
           via <code>ReactDOM.render</code>. Class component,{' '}
           <code>this.setState</code>, no hooks.
         </p>

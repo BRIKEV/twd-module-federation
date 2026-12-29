@@ -1,24 +1,25 @@
-/* Owned by this microfrontend. Each MFE ships its own styles and its own
-   accent colour — that independence is the point. Class names are prefixed to
-   keep three frameworks' stylesheets from colliding on one page. */
+/* Owned by this microfrontend. Each one ships its own styles and its own accent
+   colour: that independence is the point. Class names are prefixed so that three
+   stylesheets from three teams never collide on one page. */
 
 .mfe-card--legacy {
-  --accent: #d97706;
-  --accent-soft: #fef3c7;
+  --accent: #7c3aed;
+  --accent-soft: #f3ecff;
 }
 
 .mfe-card {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
-  padding: 1.25rem;
-  border: 1px solid #e2e8f0;
-  border-top: 3px solid var(--accent);
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #0f172a;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #fff, #f9f9f980);
+  box-shadow: 0 1px 3px rgb(17 24 39 / 5%);
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: #111827;
 }
 
 .mfe-card__head {
@@ -30,79 +31,90 @@
 
 .mfe-card__title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .mfe-card__badge {
-  padding: 0.15rem 0.5rem;
+  padding: 0.2rem 0.6rem;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: nowrap;
 }
 
 .mfe-card__contract {
+  flex: 1;
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: #475569;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #4b5563;
 }
 
 .mfe-card__contract code {
-  padding: 0.05rem 0.25rem;
+  padding: 0.05rem 0.3rem;
   border-radius: 4px;
-  background: #f1f5f9;
-  font-size: 0.95em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.92em;
 }
 
 .mfe-card__counter {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
 }
 
 .mfe-card__count {
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 2.4rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  min-width: 2.5rem;
 }
 
 .mfe-card__button {
-  padding: 0.4rem 0.9rem;
+  padding: 0.5rem 1.4rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--accent);
   color: #fff;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .mfe-card__button:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.12);
+}
+
+.mfe-card button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .mfe-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  display: grid;
+  gap: 0.4rem;
   margin: 0;
-  padding-top: 0.75rem;
-  border-top: 1px dashed #e2e8f0;
-  font-size: 0.72rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e5e7eb;
+  font-size: 0.78rem;
+}
+
+.mfe-card__meta > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .mfe-card__meta dt {
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  color: #6b7280;
 }
 
 .mfe-card__meta dd {
@@ -111,19 +123,19 @@
   gap: 0.3rem;
   margin: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #334155;
+  text-align: right;
+  color: #111827;
 }
 
-/* Re-triggers this microfrontend's own API call, which is what its TWD test
-   clicks to exercise a mocked response. */
+/* Calls this team's API again. */
 .mfe-card__refresh {
-  padding: 0 0.2rem;
+  padding: 0.1rem 0.3rem;
   border: 0;
-  border-radius: 3px;
+  border-radius: 4px;
   background: transparent;
   color: var(--accent);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
 }

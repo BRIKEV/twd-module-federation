@@ -44,14 +44,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="mfe-card mfe-card--vue">
+  <section class="mfe-card mfe-card--vue" aria-label="Vue">
     <header class="mfe-card__head">
       <h2 class="mfe-card__title">Vue</h2>
       <span class="mfe-card__badge">vue {{ version }}</span>
     </header>
 
     <p class="mfe-card__contract">
-      <strong>Contract B</strong> — own Vue runtime, mounted by the host via
+      <strong>Contract B.</strong> Own Vue runtime, mounted by the host via
       <code>createApp</code>. The host never sees a Vue component.
     </p>
 
